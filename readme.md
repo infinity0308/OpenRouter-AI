@@ -28,7 +28,7 @@ A clean, self-hosted chat interface built with Django that connects to **any AI 
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/ai-chat-django.git
-cd ai-chat-django
+cd OpenRouter-AI
 ```
 
 ### 2. Create a virtual environment
