@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ conv.title }} — AI Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:          #f5f5f4;
+  --surface:     #ffffff;
+  --surface2:    #f0efed;
+  --surface3:    #e8e7e4;
+  --border:      #e2e0dc;
+  --border2:     #d4d2cd;
+  --accent:      #2563eb;
+  --accent-dim:  #1d4ed8;
+  --accent-bg:   #eff6ff;
+  --accent-border:#bfdbfe;
+  --green:       #16a34a;
+  --green-bg:    #f0fdf4;
+  --green-border:#bbf7d0;
+  --text:        #1c1917;
+  --text-2:      #44403c;
+  --text-3:      #78716c;
+  --text-4:      #a8a29e;
+  --red:         #dc2626;
+  --red-bg:      #fef2f2;
+  --red-border:  #fecaca;
+  --user-bg:     #eff6ff;
+  --user-border: #bfdbfe;
+  --ai-bg:       #ffffff;
+  --ai-border:   #e2e0dc;
+  --think-bg:    #fafaf9;
+  --think-border:#e2e0dc;
+  --sidebar-w:   260px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; background: var(--bg);
+  color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: 14px; line-height: 1.6; overflow: hidden;
+}
+
+/* ── App shell ── */
+.app { display: flex; height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.sidebar-head {
+  padding: 14px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none;
+}
+.brand-icon {
+  width: 26px; height: 26px; background: var(--accent);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #fff; font-weight: 700; flex-shrink: 0;
+}
+.brand-text {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.new-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--accent); border: none; border-radius: 5px;
+  color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+  padding: 5px 11px; cursor: pointer; transition: background .14s;
+  text-decoration: none;
+}
+.new-btn:hover { background: var(--accent-dim); }
+
+/* Conversation list */
+.conv-list {
+  flex: 1; overflow-y: auto; padding: 6px 6px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.conv-item {
+  display: flex; align-items: stretch;
+  border-radius: 6px; margin-bottom: 1px;
+  transition: background .1s;
+  position: relative;
+}
+.conv-item:hover   { background: var(--surface2); }
+.conv-item.active  { background: var(--accent-bg); }
+
+.conv-link {
+  flex: 1; padding: 8px 10px; text-decoration: none;
+  color: var(--text-2); font-size: 12px; line-height: 1.35;
+  min-width: 0; display: block; overflow: hidden;
+}
+.conv-title {
+  display: block; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; font-weight: 500;
+}
+.conv-item.active .conv-title { color: var(--accent); }
+.conv-date { display: block; font-size: 10px; color: var(--text-4); margin-top: 2px; }
+
+.conv-del {
+  flex-shrink: 0; background: transparent; border: none;
+  color: var(--text-4); cursor: pointer;
+  padding: 0 9px; font-size: 13px; border-radius: 0 6px 6px 0;
+  transition: color .12s, background .12s; opacity: 0;
+}
+.conv-item:hover .conv-del { opacity: 1; }
+.conv-del:hover { color: var(--red); background: var(--red-bg); }
+
+/* Sidebar footer */
+.sidebar-foot {
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.settings-link {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none; color: var(--text-3);
+  font-size: 12px; padding: 7px 8px; border-radius: 5px;
+  transition: background .12s, color .12s;
+}
+.settings-link:hover { background: var(--surface2); color: var(--text); }
+.key-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.key-dot.set   { background: var(--green); }
+.key-dot.unset { background: var(--red); }
+
+/* ── Main area ── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* Topbar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 20px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; gap: 12px;
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.conv-name {
+  font-size: 13px; font-weight: 500; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 380px; cursor: pointer; padding: 3px 7px; border-radius: 4px;
+  transition: background .12s;
+}
+.conv-name:hover { background: var(--surface2); }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.model-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 10px 4px 8px; font-size: 11px;
+}
+.model-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.model-chip-name { font-weight: 500; color: var(--text-2); font-family: 'IBM Plex Mono', monospace; }
+.model-chip-badge {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  color: var(--accent); background: var(--accent-bg);
+  border: 1px solid var(--accent-border); border-radius: 3px;
+  padding: 1px 5px; letter-spacing: .04em;
+}
+
+/* ── Messages ── */
+.messages {
+  flex: 1; overflow-y: auto; padding: 28px 20px;
+  display: flex; flex-direction: column; gap: 20px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  background: var(--bg);
+}
+
+/* Empty state */
+.empty-state {
+  margin: auto; text-align: center; max-width: 340px;
+}
+.empty-icon {
+  width: 52px; height: 52px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin: 0 auto 16px;
+}
+.empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.empty-sub   { font-size: 13px; color: var(--text-3); line-height: 1.7; }
+
+/* Message bubbles */
+.message { display: flex; flex-direction: column; gap: 5px; animation: fadeUp .2s ease both; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+.msg-meta {
+  display: flex; align-items: center; gap: 6px;
+}
+.msg-role-label {
+  font-size: 11px; font-weight: 600; letter-spacing: .02em;
+}
+.user      .msg-role-label { color: var(--accent); }
+.assistant .msg-role-label { color: var(--text-3); }
+
+.msg-body {
+  padding: 12px 16px; border-radius: 10px;
+  border: 1px solid transparent;
+  white-space: pre-wrap; word-break: break-word;
+  line-height: 1.75; font-size: 14px; color: var(--text);
+}
+.user      .msg-body { background: var(--user-bg); border-color: var(--user-border); border-bottom-left-radius: 3px; }
+.assistant .msg-body { background: var(--ai-bg);   border-color: var(--ai-border);   border-bottom-left-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+
+/* Thinking trace */
+.think-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  cursor: pointer; user-select: none;
+  color: var(--text-4); font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+  padding: 2px 0; width: fit-content; transition: color .13s;
+}
+.think-toggle:hover { color: var(--accent); }
+.think-arrow { transition: transform .16s; display: inline-block; font-size: 9px; }
+.think-toggle.open .think-arrow { transform: rotate(90deg); }
+
+.think-body {
+  background: var(--think-bg); border: 1px solid var(--think-border);
+  border-radius: 6px; padding: 12px 14px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  color: var(--text-3); font-style: italic;
+  white-space: pre-wrap; word-break: break-word; line-height: 1.7;
+  display: none;
+}
+.think-body.visible { display: block; animation: fadeUp .16s ease; }
+
+/* Typing indicator */
+.typing {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text-4); font-size: 12px; padding: 4px 0;
+}
+.dots span {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent); animation: pulse 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 0%,80%,100% { opacity:.25; transform:scale(.8); } 40% { opacity:1; transform:scale(1); } }
+
+/* Error */
+.error-bubble {
+  background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red);
+  border-radius: 6px; padding: 10px 14px; font-size: 13px;
+  animation: fadeUp .18s ease;
+}
+
+/* ── Input area ── */
+.input-area {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.input-row {
+  display: flex; align-items: flex-end; gap: 10px;
+  background: var(--bg); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 10px 12px;
+  transition: border-color .18s, box-shadow .18s;
+}
+.input-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+#msg-input {
+  flex: 1; background: transparent; border: none;
+  color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: 14px; line-height: 1.5; resize: none; outline: none;
+  max-height: 160px; overflow-y: auto; scrollbar-width: thin;
+}
+#msg-input::placeholder { color: var(--text-4); }
+.send-btn {
+  background: var(--accent); border: none; border-radius: 7px;
+  color: #fff; font-family: 'Inter', sans-serif;
+  font-size: 13px; font-weight: 500;
+  padding: 7px 16px; cursor: pointer;
+  transition: background .14s, opacity .14s; flex-shrink: 0;
+}
+.send-btn:hover    { background: var(--accent-dim); }
+.send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.input-footer {
+  margin-top: 7px; display: flex; justify-content: flex-end;
+}
+.hint { font-size: 11px; color: var(--text-4); }
+
+/* ── Rename modal ── */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,.25);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+  backdrop-filter: blur(2px);
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px; width: 400px; max-width: 90vw;
+  box-shadow: 0 8px 32px rgba(0,0,0,.12); animation: fadeUp .18s ease;
+}
+.modal h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+.modal input {
+  width: 100%; background: var(--bg);
+  border: 1px solid var(--border2); border-radius: 6px;
+  color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px;
+  padding: 9px 12px; outline: none; transition: border-color .18s, box-shadow .18s;
+}
+.modal input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal-btns button {
+  font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+  padding: 7px 16px; border-radius: 6px; cursor: pointer; border: none;
+}
+.btn-cancel { background: var(--surface2); color: var(--text-2); border: 1px solid var(--border) !important; }
+.btn-save   { background: var(--accent);   color: #fff; }
+.btn-cancel:hover { background: var(--surface3); }
+.btn-save:hover   { background: var(--accent-dim); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <a href="{% url 'index' %}" class="brand">
+        <div class="brand-icon">A</div>
+        <span class="brand-text">AI Chat</span>
+      </a>
+      <a href="{% url 'new_conversation' %}" class="new-btn">+ New</a>
+    </div>
+
+    <div class="conv-list">
+      {% for c in conversations %}
+      <div class="conv-item {% if c.id == conv.id %}active{% endif %}">
+        <a href="{% url 'conversation' c.id %}" class="conv-link">
+          <span class="conv-title">{{ c.title }}</span>
+          <span class="conv-date">{{ c.updated_at|date:"M d, g:i a" }}</span>
+        </a>
+        <form method="post" action="{% url 'delete_conversation' c.id %}" style="display:contents">
+          {% csrf_token %}
+          <button class="conv-del" type="submit"
+                  onclick="return confirm('Delete this conversation?')" title="Delete">✕</button>
+        </form>
+      </div>
+      {% empty %}
+      <div style="padding:16px 10px;color:var(--text-4);font-size:12px">No conversations yet</div>
+      {% endfor %}
+    </div>
+
+    <div class="sidebar-foot">
+      <a href="{% url 'settings' %}" class="settings-link">
+        <span class="key-dot {% if settings.openrouter_api_key %}set{% else %}unset{% endif %}"></span>
+        Settings &amp; API Key
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="conv-name" id="conv-name-label"
+             onclick="openRename()" title="Click to rename">{{ conv.title }}</div>
+      </div>
+      <div class="topbar-right">
+        <div class="model-chip">
+          <span class="model-chip-dot"></span>
+          <span class="model-chip-name">{{ active_model.display_name|default:"No model" }}</span>
+          {% if settings.reasoning_enabled and active_model.supports_reasoning %}
+          <span class="model-chip-badge">REASONING</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages">
+      {% if not messages %}
+      <div class="empty-state">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">Start a conversation</div>
+        <div class="empty-sub">
+          You're chatting with <strong>{{ active_model.display_name|default:"the AI" }}</strong>.
+          {% if settings.reasoning_enabled and active_model.supports_reasoning %}
+          Extended reasoning is on — you'll see the model's chain of thought above each reply.
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% for msg in messages %}
+      <div class="message {{ msg.role }}">
+        <div class="msg-meta">
+          <span class="msg-role-label">
+            {% if msg.role == 'user' %}You{% else %}{{ active_model.display_name|default:"AI" }}{% endif %}
+          </span>
+        </div>
+        {% if msg.role == 'assistant' and msg.reasoning_details_json %}
+          {% with think_id="think-db-"|add:msg.id|stringformat:"s" %}
+          <div class="think-toggle" onclick="toggleThink('{{ think_id }}', this)">
+            <span class="think-arrow">▶</span> reasoning trace
+          </div>
+          <div class="think-body" id="{{ think_id }}">{{ msg.get_reasoning_details|join:"\n\n" }}</div>
+          {% endwith %}
+        {% endif %}
+        <div class="msg-body">{{ msg.content }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea id="msg-input" rows="1"
+                  placeholder="Message {{ active_model.display_name|default:'AI' }}…"
+                  spellcheck="true"></textarea>
+        <button class="send-btn" id="send-btn">Send</button>
+      </div>
+      <div class="input-footer">
+        <span class="hint">Enter to send · Shift+Enter for newline</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Rename modal -->
+<div class="modal-bg" id="rename-modal">
+  <div class="modal">
+    <h3>Rename conversation</h3>
+    <input type="text" id="rename-input" maxlength="200">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeRename()">Cancel</button>
+      <button class="btn-save" onclick="submitRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SEND_URL   = "{% url 'send_message' conv.id %}";
+const RENAME_URL = "{% url 'rename_conversation' conv.id %}";
+const CSRF       = "{{ csrf_token }}";
+const MODEL_NAME = "{{ active_model.display_name|default:'AI'|escapejs }}";
+
+const messagesEl = document.getElementById('messages');
+const msgInput   = document.getElementById('msg-input');
+const sendBtn    = document.getElementById('send-btn');
+
+messagesEl.scrollTop = messagesEl.scrollHeight;
+
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 160) + 'px';
+});
+msgInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+sendBtn.addEventListener('click', send);
+
+function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function removeEmpty() {
+  const e = messagesEl.querySelector('.empty-state');
+  if (e) e.remove();
+}
+
+function appendUser(text) {
+  removeEmpty();
+  const d = document.createElement('div');
+  d.className = 'message user';
+  d.innerHTML = `
+    <div class="msg-meta"><span class="msg-role-label">You</span></div>
+    <div class="msg-body">${escHtml(text)}</div>`;
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+function appendAssistant(content, reasoningDetails) {
+  const d = document.createElement('div');
+  d.className = 'message assistant';
+  let thinkHtml = '';
+  if (reasoningDetails && reasoningDetails.length > 0) {
+    const text = reasoningDetails
+      .filter(r => r.type === 'thinking')
+      .map(r => r.thinking || '').join('\n\n');
+    if (text) {
+      const id = 'think-' + Date.now();
+      thinkHtml = `
+        <div class="think-toggle" onclick="toggleThink('${id}', this)">
+          <span class="think-arrow">▶</span> reasoning trace
+        </div>
+        <div class="think-body" id="${id}">${escHtml(text)}</div>`;
+    }
+  }
+  d.innerHTML = `
+    <div class="msg-meta"><span class="msg-role-label">${escHtml(MODEL_NAME)}</span></div>
+    ${thinkHtml}
+    <div class="msg-body">${escHtml(content)}</div>`;
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+function appendTyping() {
+  const d = document.createElement('div');
+  d.id = 'typing'; d.className = 'typing';
+  d.innerHTML = `<div class="dots"><span></span><span></span><span></span></div>
+                 <span>${escHtml(MODEL_NAME)} is thinking…</span>`;
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+function appendError(msg) {
+  removeTyping();
+  const d = document.createElement('div');
+  d.className = 'error-bubble';
+  d.textContent = '⚠ ' + msg;
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+async function send() {
+  const text = msgInput.value.trim();
+  if (!text) return;
+  appendUser(text);
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.disabled = true;
+  msgInput.disabled = true;
+  appendTyping();
+
+  try {
+    const r = await fetch(SEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ message: text }),
+    });
+    const data = await r.json();
+    removeTyping();
+    if (!r.ok || data.error) {
+      appendError(data.error || 'Unknown error');
+    } else {
+      appendAssistant(data.content, data.reasoning_details);
+      if (data.conv_title) {
+        document.getElementById('conv-name-label').textContent = data.conv_title;
+        document.title = data.conv_title + ' — AI Chat';
+        const active = document.querySelector('.conv-item.active .conv-title');
+        if (active) active.textContent = data.conv_title;
+      }
+    }
+  } catch (err) {
+    appendError('Network error: ' + err.message);
+  } finally {
+    sendBtn.disabled = false;
+    msgInput.disabled = false;
+    msgInput.focus();
+  }
+}
+
+function toggleThink(id, btn) {
+  const open = document.getElementById(id).classList.toggle('visible');
+  btn.classList.toggle('open', open);
+}
+
+function openRename() {
+  document.getElementById('rename-input').value =
+    document.getElementById('conv-name-label').textContent.trim();
+  document.getElementById('rename-modal').classList.add('open');
+  setTimeout(() => {
+    document.getElementById('rename-input').focus();
+    document.getElementById('rename-input').select();
+  }, 50);
+}
+function closeRename() { document.getElementById('rename-modal').classList.remove('open'); }
+async function submitRename() {
+  const title = document.getElementById('rename-input').value.trim();
+  if (!title) return;
+  const r = await fetch(RENAME_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+    body: JSON.stringify({ title }),
+  });
+  const data = await r.json();
+  if (data.ok) {
+    document.getElementById('conv-name-label').textContent = data.title;
+    document.title = data.title + ' — AI Chat';
+    const active = document.querySelector('.conv-item.active .conv-title');
+    if (active) active.textContent = data.title;
+  }
+  closeRename();
+}
+document.getElementById('rename-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitRename();
+  if (e.key === 'Escape') closeRename();
+});
+document.getElementById('rename-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeRename();
+});
+</script>
+</body>
+</html>

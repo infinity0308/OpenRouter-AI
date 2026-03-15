@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ conv.title }} — AI Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<style>
+:root {
+  --bg:         #ffffff;
+  --sidebar-bg: #f9f9f9;
+  --user-row:   #f4f4f4;
+  --ai-row:     #ffffff;
+  --border:     #e5e5e5;
+  --border2:    #d1d1d1;
+  --accent:     #10a37f;
+  --accent-dim: #0d8a6c;
+  --accent-bg:  #f0faf7;
+  --text:       #0d0d0d;
+  --text-2:     #353535;
+  --text-3:     #6e6e6e;
+  --text-4:     #ababab;
+  --red:        #dc2626;
+  --red-bg:     #fef2f2;
+  --red-bdr:    #fecaca;
+  --code-bg:    #f6f8fa;
+  --code-bdr:   #d0d7de;
+  --sidebar-w:  260px;
+  --max-w:      680px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.65; overflow: hidden; }
+
+/* ── Shell ── */
+.app { display: flex; height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  display: flex; flex-direction: column;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+.sidebar-head {
+  padding: 14px 12px 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.brand-icon {
+  width: 28px; height: 28px; background: var(--accent);
+  border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.brand-text { font-size: 13px; font-weight: 600; color: var(--text); }
+.new-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 6px; color: var(--text-3);
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+  padding: 5px 10px; cursor: pointer; transition: all .13s; text-decoration: none;
+}
+.new-btn:hover { background: var(--bg); color: var(--text); border-color: var(--text-4); }
+.conv-list { flex: 1; overflow-y: auto; padding: 4px 8px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.conv-section-label { font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-4); padding: 10px 8px 4px; }
+.conv-item { display: flex; align-items: stretch; border-radius: 6px; margin-bottom: 1px; transition: background .1s; }
+.conv-item:hover  { background: #ececec; }
+.conv-item.active { background: #e4e4e7; }
+.conv-link { flex: 1; padding: 7px 8px; text-decoration: none; color: var(--text-2); font-size: 13px; line-height: 1.3; min-width: 0; display: block; overflow: hidden; }
+.conv-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-item.active .conv-title { color: var(--text); font-weight: 500; }
+.conv-date { display: block; font-size: 10px; color: var(--text-4); margin-top: 2px; }
+.conv-del { flex-shrink: 0; background: transparent; border: none; color: transparent; cursor: pointer; padding: 0 8px; font-size: 13px; border-radius: 0 6px 6px 0; transition: color .1s, background .1s; }
+.conv-item:hover .conv-del { color: var(--text-4); }
+.conv-del:hover { color: var(--red) !important; background: var(--red-bg); }
+.sidebar-foot { padding: 8px 10px 14px; border-top: 1px solid var(--border); }
+.settings-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text-3); font-size: 13px; padding: 7px 8px; border-radius: 6px; transition: background .12s, color .12s; }
+.settings-link:hover { background: #ececec; color: var(--text); }
+.key-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.key-dot.set   { background: #16a34a; }
+.key-dot.unset { background: var(--red); }
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* Topbar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 20px; border-bottom: 1px solid var(--border);
+  background: var(--bg); flex-shrink: 0; gap: 12px;
+}
+.conv-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480px; cursor: pointer; padding: 3px 7px; border-radius: 5px; transition: background .12s; }
+.conv-name:hover { background: #f0f0f0; }
+.model-chip { display: flex; align-items: center; gap: 6px; background: #f4f4f4; border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px 4px 9px; font-size: 11px; flex-shrink: 0; }
+.model-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.model-chip-name { font-weight: 500; color: var(--text-2); font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+.badge-reasoning { font-size: 9px; font-weight: 600; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+
+/* ── Messages ── */
+.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+.empty-state { margin: auto; text-align: center; max-width: 380px; padding: 40px 20px; }
+.empty-icon { font-size: 36px; margin-bottom: 16px; }
+.empty-title { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.empty-sub { font-size: 14px; color: var(--text-3); line-height: 1.7; }
+
+/* Each message row */
+.msg-row { width: 100%; padding: 18px 0; }
+.msg-row.user-row  { background: var(--user-row); }
+.msg-row.ai-row    { background: var(--ai-row); }
+
+.msg-inner {
+  max-width: var(--max-w); margin: 0 auto; padding: 0 20px;
+  display: flex; gap: 16px; align-items: flex-start;
+}
+
+/* Avatar */
+.msg-avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; margin-top: 2px;
+}
+.user-row .msg-avatar { background: #5b5fc7; color: #fff; }
+.ai-row   .msg-avatar { background: var(--accent); color: #fff; font-size: 13px; }
+
+.msg-content-wrap { flex: 1; min-width: 0; }
+.msg-sender { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+
+/* ── Prose styles ── */
+.msg-body { font-size: 15px; line-height: 1.75; color: var(--text-2); word-break: break-word; }
+.user-row .msg-body { white-space: pre-wrap; color: var(--text); }
+.msg-body p   { margin-bottom: 14px; }
+.msg-body p:last-child { margin-bottom: 0; }
+.msg-body h1,.msg-body h2,.msg-body h3,.msg-body h4,.msg-body h5,.msg-body h6 { font-weight: 600; margin: 20px 0 8px; color: var(--text); line-height: 1.3; }
+.msg-body h1 { font-size: 20px; }
+.msg-body h2 { font-size: 17px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.msg-body h3 { font-size: 15px; }
+.msg-body ul, .msg-body ol { padding-left: 24px; margin-bottom: 14px; }
+.msg-body li { margin-bottom: 5px; }
+.msg-body li > p { margin-bottom: 4px; }
+.msg-body blockquote { border-left: 3px solid var(--border2); padding: 4px 16px; color: var(--text-3); margin: 14px 0; }
+.msg-body strong { font-weight: 600; color: var(--text); }
+.msg-body em { font-style: italic; }
+.msg-body hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+.msg-body a { color: var(--accent); text-decoration: underline; }
+.msg-body table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+.msg-body th, .msg-body td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+.msg-body th { background: #f4f4f4; font-weight: 600; }
+.msg-body tr:nth-child(even) { background: #fafafa; }
+.msg-body code:not(pre code) { font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: #f0f0f0; border-radius: 4px; padding: 1px 6px; color: #c7254e; }
+
+/* Code block */
+.code-block { position: relative; margin: 14px 0; border-radius: 8px; border: 1px solid var(--code-bdr); overflow: hidden; background: var(--code-bg); }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: #eaecef; border-bottom: 1px solid var(--code-bdr); }
+.code-lang { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-3); letter-spacing: .04em; }
+.copy-btn { display: flex; align-items: center; gap: 5px; background: transparent; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500; color: var(--text-3); padding: 3px 8px; border-radius: 4px; transition: background .12s, color .12s; }
+.copy-btn:hover { background: #d0d7de; color: var(--text); }
+.copy-btn.copied { color: #16a34a; }
+.code-block pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; background: transparent !important; }
+.code-block pre code { background: none !important; border: none !important; padding: 0 !important; font-size: inherit; }
+
+/* Thinking */
+.think-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; color: var(--text-4); font-size: 12px; padding: 3px 0; margin-bottom: 8px; width: fit-content; transition: color .12s; }
+.think-toggle:hover { color: var(--accent); }
+.think-arrow { transition: transform .15s; display: inline-block; font-size: 9px; }
+.think-toggle.open .think-arrow { transform: rotate(90deg); }
+.think-body { background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; font-size: 12px; font-family: 'IBM Plex Mono', monospace; color: var(--text-3); font-style: italic; line-height: 1.7; display: none; white-space: pre-wrap; word-break: break-word; }
+.think-body.visible { display: block; }
+
+/* Typing */
+.msg-row.typing-row { background: var(--ai-row); padding: 18px 0; }
+.dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-4); animation: blink 1.2s ease-in-out infinite; margin-right: 3px; }
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)} }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)} }
+.msg-row { animation: fadeIn .18s ease both; }
+
+/* Error */
+.error-row { background: var(--red-bg); padding: 14px 0; }
+.error-inner { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+.error-box { background: var(--red-bg); border: 1px solid var(--red-bdr); color: var(--red); border-radius: 8px; padding: 10px 14px; font-size: 13px; }
+
+/* ── Input ── */
+.input-area { padding: 16px 0 20px; background: var(--bg); border-top: 1px solid var(--border); flex-shrink: 0; }
+.input-inner { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+.input-row { display: flex; align-items: flex-end; gap: 10px; background: var(--bg); border: 1px solid var(--border2); border-radius: 12px; padding: 10px 14px; transition: border-color .18s, box-shadow .18s; }
+.input-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+#msg-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.5; resize: none; outline: none; max-height: 200px; overflow-y: auto; scrollbar-width: thin; }
+#msg-input::placeholder { color: var(--text-4); }
+.send-btn { background: var(--accent); border: none; border-radius: 8px; color: #fff; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .13s, opacity .13s; flex-shrink: 0; }
+.send-btn:hover { background: var(--accent-dim); }
+.send-btn:disabled { opacity: .35; cursor: not-allowed; }
+.input-footer { margin-top: 8px; text-align: center; }
+.hint { font-size: 11px; color: var(--text-4); }
+
+/* ── Modal ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.3); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(3px); }
+.modal-bg.open { display: flex; }
+.modal { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 420px; max-width: 90vw; box-shadow: 0 12px 40px rgba(0,0,0,.12); animation: fadeIn .18s ease; }
+.modal h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+.modal input { width: 100%; background: #f9f9f9; border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; padding: 9px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
+.modal input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal-btns button { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 7px; cursor: pointer; border: none; }
+.btn-cancel { background: #f0f0f0; color: var(--text-2); }
+.btn-save   { background: var(--accent); color: #fff; }
+.btn-cancel:hover { background: #e4e4e4; }
+.btn-save:hover   { background: var(--accent-dim); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <a href="{% url 'index' %}" class="brand">
+        <div class="brand-icon">A</div>
+        <span class="brand-text">AI Chat</span>
+      </a>
+      <a href="{% url 'new_conversation' %}" class="new-btn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        New
+      </a>
+    </div>
+    <div class="conv-list">
+      {% if conversations %}<div class="conv-section-label">Chats</div>{% endif %}
+      {% for c in conversations %}
+      <div class="conv-item {% if c.id == conv.id %}active{% endif %}">
+        <a href="{% url 'conversation' c.id %}" class="conv-link">
+          <span class="conv-title">{{ c.title }}</span>
+          <span class="conv-date">{{ c.updated_at|date:"M d" }}</span>
+        </a>
+        <form method="post" action="{% url 'delete_conversation' c.id %}" style="display:contents">
+          {% csrf_token %}
+          <button class="conv-del" type="submit" onclick="return confirm('Delete?')" title="Delete">✕</button>
+        </form>
+      </div>
+      {% empty %}
+      <div style="padding:16px 10px;color:var(--text-4);font-size:12px">No conversations yet</div>
+      {% endfor %}
+    </div>
+    <div class="sidebar-foot">
+      <a href="{% url 'settings' %}" class="settings-link">
+        <span class="key-dot {% if settings.openrouter_api_key %}set{% else %}unset{% endif %}"></span>
+        Settings &amp; API Key
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="conv-name" id="conv-name-label" onclick="openRename()" title="Click to rename">{{ conv.title }}</div>
+      <div class="model-chip">
+        <span class="model-chip-dot"></span>
+        <span class="model-chip-name">{{ active_model.display_name|default:"No model" }}</span>
+        {% if settings.reasoning_enabled and active_model.supports_reasoning %}
+        <span class="badge-reasoning">REASONING</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="messages" id="messages">
+      {% if not messages %}
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <div class="empty-title">How can I help you?</div>
+        <div class="empty-sub">Chatting with <strong>{{ active_model.display_name|default:"AI" }}</strong></div>
+      </div>
+      {% endif %}
+
+      {% for msg in messages %}
+      <div class="msg-row {% if msg.role == 'user' %}user-row{% else %}ai-row{% endif %}">
+        <div class="msg-inner">
+          <div class="msg-avatar">{% if msg.role == 'user' %}You{% else %}AI{% endif %}</div>
+          <div class="msg-content-wrap">
+            <div class="msg-sender">
+              {% if msg.role == 'user' %}You{% else %}{{ active_model.display_name|default:"AI" }}{% endif %}
+            </div>
+            {% if msg.role == 'assistant' and msg.reasoning_details_json %}
+              {% with tid="t-db-"|add:msg.id|stringformat:"s" %}
+              <div class="think-toggle" onclick="toggleThink('{{ tid }}',this)">
+                <span class="think-arrow">▶</span> Reasoning trace
+              </div>
+              <div class="think-body" id="{{ tid }}"></div>
+              {% endwith %}
+            {% endif %}
+            <div class="msg-body" id="msg-{{ msg.id }}"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="input-area">
+      <div class="input-inner">
+        <div class="input-row">
+          <textarea id="msg-input" rows="1" placeholder="Message {{ active_model.display_name|default:'AI' }}…" spellcheck="true"></textarea>
+          <button class="send-btn" id="send-btn" title="Send">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </div>
+        <div class="input-footer">
+          <span class="hint">Enter to send · Shift+Enter for new line</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rename modal -->
+<div class="modal-bg" id="rename-modal">
+  <div class="modal">
+    <h3>Rename conversation</h3>
+    <input type="text" id="rename-input" maxlength="200">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeRename()">Cancel</button>
+      <button class="btn-save" onclick="submitRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pass message data safely via JSON — no HTML attribute escaping issues -->
+<script id="msg-data" type="application/json">{{ messages_json|safe }}</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+const SEND_URL   = "{% url 'send_message' conv.id %}";
+const RENAME_URL = "{% url 'rename_conversation' conv.id %}";
+const CSRF       = "{{ csrf_token }}";
+const MODEL_NAME = {{ active_model_name_json|safe }};
+
+// ── marked setup ──────────────────────────────────────────────────────────────
+const renderer = new marked.Renderer();
+renderer.code = (code, lang) => {
+  const l = (lang||'').split(' ')[0].toLowerCase();
+  let hi;
+  try { hi = l && hljs.getLanguage(l) ? hljs.highlight(code,{language:l}).value : hljs.highlightAuto(code).value; }
+  catch(e){ hi = esc(code); }
+  const id = 'c'+Math.random().toString(36).slice(2);
+  return `<div class="code-block"><div class="code-header"><span class="code-lang">${esc(l||'code')}</span><button class="copy-btn" onclick="doCopy('${id}',this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</button></div><pre><code id="${id}" class="hljs">${hi}</code></pre></div>`;
+};
+marked.setOptions({renderer, breaks:true, gfm:true});
+
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function renderMd(text){ return marked.parse(text||''); }
+function doCopy(id, btn){
+  navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{
+    btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy'; btn.classList.remove('copied'); },2000);
+  });
+}
+
+// ── Render DB messages ────────────────────────────────────────────────────────
+const dbMessages = JSON.parse(document.getElementById('msg-data').textContent);
+dbMessages.forEach(m => {
+  const bodyEl = document.getElementById('msg-' + m.id);
+  if (!bodyEl) return;
+  if (m.role === 'user') {
+    bodyEl.textContent = m.content;
+  } else {
+    bodyEl.innerHTML = renderMd(m.content);
+  }
+  // Reasoning trace for DB messages
+  if (m.role === 'assistant' && m.reasoning) {
+    const traces = (Array.isArray(m.reasoning) ? m.reasoning : [])
+      .filter(r => r.type === 'thinking').map(r => r.thinking||'').join('\n\n');
+    const row = bodyEl.closest('.msg-row');
+    if (row && traces) {
+      const traceEl = row.querySelector('.think-body');
+      if (traceEl) traceEl.textContent = traces;
+    }
+  }
+});
+
+// ── Scroll & input ────────────────────────────────────────────────────────────
+const messagesEl = document.getElementById('messages');
+const msgInput   = document.getElementById('msg-input');
+const sendBtn    = document.getElementById('send-btn');
+messagesEl.scrollTop = messagesEl.scrollHeight;
+
+msgInput.addEventListener('input', () => { msgInput.style.height='auto'; msgInput.style.height=Math.min(msgInput.scrollHeight,200)+'px'; });
+msgInput.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
+sendBtn.addEventListener('click', send);
+function scrollBottom(){ requestAnimationFrame(()=>{ messagesEl.scrollTop=messagesEl.scrollHeight; }); }
+function removeEmpty(){ const e=messagesEl.querySelector('.empty-state'); if(e) e.remove(); }
+
+// ── Append helpers ────────────────────────────────────────────────────────────
+function appendUserRow(text){
+  removeEmpty();
+  const d=document.createElement('div');
+  d.className='msg-row user-row';
+  d.innerHTML=`<div class="msg-inner"><div class="msg-avatar">You</div><div class="msg-content-wrap"><div class="msg-sender">You</div><div class="msg-body"></div></div></div>`;
+  d.querySelector('.msg-body').textContent = text;
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+function appendAiRow(content, reasoning){
+  const d=document.createElement('div');
+  d.className='msg-row ai-row';
+  let thinkHtml='';
+  if(reasoning&&reasoning.length){
+    const txt=reasoning.filter(r=>r.type==='thinking').map(r=>r.thinking||'').join('\n\n');
+    if(txt){ const id='t'+Date.now(); thinkHtml=`<div class="think-toggle" onclick="toggleThink('${id}',this)"><span class="think-arrow">▶</span> Reasoning trace</div><div class="think-body" id="${id}">${esc(txt)}</div>`; }
+  }
+  d.innerHTML=`<div class="msg-inner"><div class="msg-avatar">AI</div><div class="msg-content-wrap"><div class="msg-sender">${esc(MODEL_NAME)}</div>${thinkHtml}<div class="msg-body"></div></div></div>`;
+  d.querySelector('.msg-body').innerHTML = renderMd(content);
+  messagesEl.appendChild(d);
+  scrollBottom();
+}
+
+function appendTyping(){
+  const d=document.createElement('div');
+  d.id='typing'; d.className='msg-row typing-row';
+  d.innerHTML=`<div class="msg-inner"><div class="msg-avatar">AI</div><div class="msg-content-wrap"><div class="msg-sender">${esc(MODEL_NAME)}</div><div class="dots"><span></span><span></span><span></span></div></div></div>`;
+  messagesEl.appendChild(d); scrollBottom();
+}
+function removeTyping(){ const t=document.getElementById('typing'); if(t)t.remove(); }
+
+function appendError(msg){
+  removeTyping();
+  const d=document.createElement('div');
+  d.className='error-row';
+  d.innerHTML=`<div class="error-inner"><div class="error-box">⚠ ${esc(msg)}</div></div>`;
+  messagesEl.appendChild(d); scrollBottom();
+}
+
+// ── Send ──────────────────────────────────────────────────────────────────────
+async function send(){
+  const text=msgInput.value.trim(); if(!text) return;
+  appendUserRow(text);
+  msgInput.value=''; msgInput.style.height='auto';
+  sendBtn.disabled=true; msgInput.disabled=true;
+  appendTyping();
+  try{
+    const r=await fetch(SEND_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({message:text})});
+    const data=await r.json(); removeTyping();
+    if(!r.ok||data.error){ appendError(data.error||'Unknown error'); }
+    else{
+      appendAiRow(data.content, data.reasoning_details);
+      if(data.conv_title){
+        document.getElementById('conv-name-label').textContent=data.conv_title;
+        document.title=data.conv_title+' — AI Chat';
+        const a=document.querySelector('.conv-item.active .conv-title'); if(a) a.textContent=data.conv_title;
+      }
+    }
+  }catch(e){ appendError('Network error: '+e.message); }
+  finally{ sendBtn.disabled=false; msgInput.disabled=false; msgInput.focus(); }
+}
+
+function toggleThink(id,btn){ const open=document.getElementById(id).classList.toggle('visible'); btn.classList.toggle('open',open); }
+
+// ── Rename ────────────────────────────────────────────────────────────────────
+function openRename(){ document.getElementById('rename-input').value=document.getElementById('conv-name-label').textContent.trim(); document.getElementById('rename-modal').classList.add('open'); setTimeout(()=>{ document.getElementById('rename-input').focus(); document.getElementById('rename-input').select(); },50); }
+function closeRename(){ document.getElementById('rename-modal').classList.remove('open'); }
+async function submitRename(){
+  const title=document.getElementById('rename-input').value.trim(); if(!title) return;
+  const r=await fetch(RENAME_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({title})});
+  const data=await r.json();
+  if(data.ok){ document.getElementById('conv-name-label').textContent=data.title; document.title=data.title+' — AI Chat'; const a=document.querySelector('.conv-item.active .conv-title'); if(a) a.textContent=data.title; }
+  closeRename();
+}
+document.getElementById('rename-input').addEventListener('keydown',e=>{ if(e.key==='Enter') submitRename(); if(e.key==='Escape') closeRename(); });
+document.getElementById('rename-modal').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeRename(); });
+</script>
+</body>
+</html>
